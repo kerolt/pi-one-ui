@@ -334,10 +334,16 @@ export async function readGitStatus(
     if (options.ignoreSubmodules) numstatArgs.push("--ignore-submodules=all");
     const [{ stdout: statusStdout }, stashResult, tagResult, metricsResult] =
       await Promise.all([
-        execFileAsync("git", ["status", "--porcelain=2", "--branch"], {
-          cwd,
-          timeout: GIT_COMMAND_TIMEOUT_MS,
-        }),
+        // --no-optional-locks: `status` otherwise refreshes the index and takes
+        // index.lock, racing with the user's own git commands (pi core does the same).
+        execFileAsync(
+          "git",
+          ["--no-optional-locks", "status", "--porcelain=2", "--branch"],
+          {
+            cwd,
+            timeout: GIT_COMMAND_TIMEOUT_MS,
+          },
+        ),
         execFileAsync("git", ["stash", "list"], {
           cwd,
           timeout: GIT_COMMAND_TIMEOUT_MS,
